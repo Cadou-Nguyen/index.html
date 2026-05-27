@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planning Ateliers — Maison-né</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --p12: #2f855a; --p12-light: #f0fff4; --p12-pill: #065f46;
+    --p14: #c05621; --p14-light: #fffaf0; --p14-pill: #7c2d12;
+    --pending-bg: #fefce8; --pending-border: #fbbf24; --pending-text: #92400e;
+    --vac-bg: #f1f5f9; --vac-text: #94a3b8; --vac-border: #e2e8f0;
+    --grey-50: #f8fafc; --grey-100: #f1f5f9; --grey-200: #e2e8f0; --grey-300: #cbd5e0;
+    --grey-500: #718096; --grey-700: #4a5568; --grey-900: #1a202c;
+    --radius: 10px; --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--grey-100); color: var(--grey-900); min-height: 100vh; }
+
+  header {
+    background: white; border-bottom: 2px solid var(--grey-200);
+    padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    position: sticky; top: 0; z-index: 100; box-shadow: var(--shadow);
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .logo-icon.p12 { background: var(--p12-light); }
+  .logo-icon.p14 { background: var(--p14-light); }
+  .logo h1 { font-family: 'DM Serif Display', serif; font-size: 1.25em; color: var(--grey-900); }
+  .logo p  { font-size: 0.78em; color: var(--grey-500); margin-top: 1px; }
+  .header-right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn-sm { padding: 7px 14px; border-radius: 8px; border: none; font-family: 'DM Sans', sans-serif; font-size: 0.82em; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+  .btn-print { background: var(--grey-100); color: var(--grey-700); border: 1.5px solid var(--grey-200); }
+  .btn-print:hover { background: var(--grey-200); }
+
+  .sync-bar { background: #eff6ff; border-bottom: 1px solid #bfdbfe; padding: 6px 24px; font-size: 0.78em; color: #1e40af; display: flex; align-items: center; gap: 6px; }
+  .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: #3b82f6; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .sync-bar.saved { background: #f0fff4; border-color: #9ae6b4; color: #276749; }
+  .sync-bar.saved .sync-dot { background: #38a169; animation: none; }
+
+  .centre-bar { display: flex; gap: 8px; padding: 14px 24px 0; background: white; border-bottom: 1px solid var(--grey-200); }
+  .centre-btn { padding: 8px 22px; border-radius: 10px 10px 0 0; cursor: pointer; font-size: 0.88em; font-weight: 700; border: 2px solid transparent; background: var(--grey-100); color: var(--grey-500); transition: all 0.2s; margin-bottom: -1px; }
+  .centre-btn.p12 { border-color: var(--p12); color: var(--p12); background: white; }
+  .centre-btn.p12.active { background: var(--p12); color: white; }
+  .centre-btn.p14 { border-color: var(--p14); color: var(--p14); background: white; }
+  .centre-btn.p14.active { background: var(--p14); color: white; }
+
+  .month-bar { display: flex; background: white; border-bottom: 2px solid var(--grey-200); padding: 0 24px; overflow-x: auto; gap: 0; }
+  .month-btn { padding: 11px 13px; cursor: pointer; font-size: 0.82em; font-weight: 600; color: var(--grey-500); border-bottom: 3px solid transparent; white-space: nowrap; transition: all 0.15s; }
+  .month-btn:hover { color: var(--grey-900); }
+  .month-btn.active { color: var(--grey-900); border-bottom-color: var(--grey-900); }
+
+  .legend { display: flex; gap: 14px; padding: 8px 24px; font-size: 0.76em; background: white; border-bottom: 1px solid var(--grey-100); flex-wrap: wrap; color: var(--grey-500); }
+  .leg { display: flex; align-items: center; gap: 5px; }
+  .leg-dot { width: 11px; height: 11px; border-radius: 3px; }
+
+  .month-view { padding: 20px 24px; }
+  .month-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 8px; }
+  .month-title { font-family: 'DM Serif Display', serif; font-size: 2em; color: var(--grey-900); }
+  .vac-label { font-size: 0.8em; font-weight: 600; color: var(--vac-text); background: var(--vac-bg); padding: 4px 12px; border-radius: 20px; border: 1px solid var(--vac-border); }
+  .stats { display: flex; gap: 8px; }
+  .chip { padding: 4px 12px; border-radius: 20px; font-size: 0.78em; font-weight: 600; background: var(--grey-100); color: var(--grey-700); }
+  .chip.v { background: #c6f6d5; color: #276749; }
+
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .day-hdr { text-align: center; font-size: 0.72em; font-weight: 700; color: var(--grey-500); padding: 7px 4px; text-transform: uppercase; letter-spacing: 0.8px; background: var(--grey-200); border-radius: 6px; }
+
+  .day-cell { min-height: 96px; background: white; border-radius: var(--radius); padding: 7px; border: 2px solid var(--grey-200); position: relative; transition: border-color 0.15s; }
+  .day-cell.empty { background: var(--grey-50); border-color: var(--grey-100); opacity: 0.4; pointer-events: none; }
+
+  /* Vacances scolaires */
+  .day-cell.vacances { background: var(--vac-bg); border-color: var(--vac-border); }
+  .day-cell.vacances .dnum { color: var(--vac-text); }
+  .day-cell.vacances .vac-tag { display: block; font-size: 0.6em; color: var(--vac-text); font-style: italic; margin-top: 2px; }
+
+  /* Jours fériés */
+  .day-cell.ferie { background: #faf5ff; border-color: #e9d8fd; }
+  .day-cell.ferie .dnum { color: #6b46c1; }
+  .day-cell.ferie .ferie-tag { display: block; font-size: 0.6em; color: #805ad5; font-style: italic; margin-top: 2px; }
+
+  .p12-grid .day-cell:not(.empty):hover { border-color: var(--p12); cursor: pointer; }
+  .p12-grid .day-cell.today { border-color: var(--p12); background: var(--p12-light); }
+  .p12-grid .day-cell.today .dnum { color: var(--p12); }
+  .p14-grid .day-cell:not(.empty):hover { border-color: var(--p14); cursor: pointer; }
+  .p14-grid .day-cell.today { border-color: var(--p14); background: var(--p14-light); }
+  .p14-grid .day-cell.today .dnum { color: var(--p14); }
+
+  .dnum { font-size: 0.85em; font-weight: 800; color: var(--grey-700); margin-bottom: 4px; }
+  .vac-tag, .ferie-tag { display: none; }
+
+  .pill { display: block; font-size: 0.66em; padding: 3px 6px; border-radius: 5px; margin-bottom: 3px; cursor: pointer; font-weight: 600; line-height: 1.4; white-space: normal; word-break: break-word; }
+  .pill.en-attente { background: var(--pending-bg); color: var(--pending-text); border: 1px dashed var(--pending-border); opacity: 0.85; }
+  .p12-grid .pill.valide { background: var(--p12-pill); color: #ecfdf5; border: 1px solid var(--p12); }
+  .p14-grid .pill.valide { background: var(--p14-pill); color: #fff7ed; border: 1px solid var(--p14); }
+
+  .add-btn { position: absolute; bottom: 5px; right: 5px; width: 22px; height: 22px; border-radius: 50%; background: var(--grey-300); color: white; border: none; font-size: 15px; line-height: 22px; text-align: center; cursor: pointer; opacity: 0; transition: opacity 0.15s; padding: 0; }
+  .day-cell:not(.empty):hover .add-btn { opacity: 1; }
+
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 200; align-items: center; justify-content: center; }
+  .overlay.open { display: flex; }
+  .modal { background: white; border-radius: 16px; padding: 28px; width: 95%; max-width: 460px; max-height: 92vh; overflow-y: auto; box-shadow: 0 24px 64px rgba(0,0,0,0.22); }
+  .modal h2 { font-family: 'DM Serif Display', serif; font-size: 1.15em; color: var(--grey-900); margin-bottom: 18px; }
+  .fg { margin-bottom: 13px; }
+  .fg label { display: block; font-size: 0.78em; font-weight: 600; color: var(--grey-500); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .fg input, .fg select { width: 100%; padding: 9px 11px; border: 1.5px solid var(--grey-200); border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 0.9em; color: var(--grey-900); background: white; }
+  .fg input:focus, .fg select:focus { outline: none; border-color: var(--grey-700); }
+  .frow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .actions { display: flex; gap: 8px; margin-top: 18px; justify-content: flex-end; flex-wrap: wrap; }
+  .btn { padding: 9px 18px; border-radius: 8px; border: none; font-family: 'DM Sans', sans-serif; font-size: 0.85em; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+  .btn-primary { background: var(--grey-900); color: white; }
+  .btn-primary:hover { background: var(--grey-700); }
+  .btn-danger { background: #fff5f5; color: #c53030; border: 1px solid #fed7d7; }
+  .btn-danger:hover { background: #fed7d7; }
+  .btn-cancel { background: var(--grey-100); color: var(--grey-700); }
+  .btn-cancel:hover { background: var(--grey-200); }
+
+  .remind-box { display: none; margin-top: 14px; background: #fffbeb; border: 2px solid #f59e0b; border-radius: 10px; padding: 13px 15px; font-size: 0.82em; }
+  .remind-box .rb-title { font-weight: 800; color: #b45309; margin-bottom: 7px; }
+  .remind-box .rb-body { color: #78350f; line-height: 1.9; }
+
+  @media print { header .header-right, .centre-bar, .add-btn, .sync-bar { display: none; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon p12" id="logoIcon">🌿</div>
+    <div>
+      <h1>Maison-né</h1>
+      <p>Planning ateliers parents-enfants • Sept 2026 – Juil 2027</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <button class="btn-sm btn-print" onclick="window.print()">🖨 Imprimer</button>
+  </div>
+</header>
+
+<div class="sync-bar" id="syncBar">
+  <div class="sync-dot"></div>
+  <span id="syncMsg">Chargement des données…</span>
+</div>
+
+<div class="centre-bar">
+  <button class="centre-btn p12 active" onclick="switchCentre(0,this)">Centre P12</button>
+  <button class="centre-btn p14"        onclick="switchCentre(1,this)">Centre P14</button>
+</div>
+
+<div class="month-bar" id="monthBar"></div>
+
+<div class="legend">
+  <div class="leg"><div class="leg-dot" style="background:#065f46;border:1px solid #2f855a"></div> Validé P12</div>
+  <div class="leg"><div class="leg-dot" style="background:#7c2d12;border:1px solid #c05621"></div> Validé P14</div>
+  <div class="leg"><div class="leg-dot" style="background:#fefce8;border:1px dashed #fbbf24"></div> En attente</div>
+  <div class="leg"><div class="leg-dot" style="background:#f1f5f9;border:1px solid #e2e8f0"></div> Vacances scolaires (Zone C)</div>
+  <div class="leg"><div class="leg-dot" style="background:#faf5ff;border:1px solid #e9d8fd"></div> Jour férié</div>
+</div>
+
+<div class="month-view" id="monthView"></div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h2 id="mTitle">Ajouter un atelier</h2>
+    <div class="fg">
+      <label>Atelier</label>
+      <select id="fAtelier">
+        <option value="">— Choisir —</option>
+        <option>Argile</option>
+        <option>Baby gym</option>
+        <option>Éveil à l'anglais</option>
+        <option>Petits peintres</option>
+        <option>Éveil musical</option>
+        <option>Yoga bébé</option>
+        <option>Yoga kids</option>
+        <option>Portage physiologique</option>
+        <option>Gestes d'urgence</option>
+        <option>Portage dansé</option>
+        <option>Éveil sensoriel</option>
+        <option>Messy play</option>
+        <option>Pâte à sel</option>
+        <option>Bébé signes</option>
+        <option>Massage bébé</option>
+        <option>Éveil psychomoteur</option>
+        <option>Réflexologie émotionnelle bébé</option>
+      </select>
+    </div>
+    <div class="frow">
+      <div class="fg"><label>Prénom</label><input type="text" id="fPrenom" placeholder="Elisa"></div>
+      <div class="fg"><label>Nom</label><input type="text" id="fNom" placeholder="Martin"></div>
+    </div>
+    <div class="fg"><label>Email</label><input type="email" id="fEmail" placeholder="elisa@exemple.com"></div>
+    <div class="frow">
+      <div class="fg"><label>Heure</label><input type="time" id="fHeure" value="10:00"></div>
+      <div class="fg">
+        <label>Durée</label>
+        <select id="fDuree">
+          <option value="45">45 min</option>
+          <option value="60">60 min</option>
+          <option value="90" selected>90 min</option>
+          <option value="120">120 min</option>
+        </select>
+      </div>
+    </div>
+    <div class="fg">
+      <label>Statut</label>
+      <select id="fStatut" onchange="toggleRemind()">
+        <option value="en-attente">En attente</option>
+        <option value="valide">Validé</option>
+      </select>
+    </div>
+    <div class="remind-box" id="remindBox">
+      <div class="rb-title">⚠️ À faire dans Google Agenda :</div>
+      <div class="rb-body">
+        1️⃣ Cliquer sur <strong>"Plus d'options"</strong><br>
+        2️⃣ Ajouter rappel <strong>🔔 7 jours avant</strong><br>
+        3️⃣ Ajouter rappel <strong>🔔 1 jour avant</strong><br>
+        4️⃣ Cliquer sur <strong>"Enregistrer"</strong>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-cancel" onclick="closeModal()">Annuler</button>
+      <button class="btn btn-danger" id="btnDel" onclick="deleteAtelier()" style="display:none">Supprimer</button>
+      <button class="btn btn-primary" onclick="saveAtelier()">✅ Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Mois affichés : sept 2026 → juil 2027 ──
+const MONTHS = [
+  {y:2026,m:8,  label:"Septembre 2026"},
+  {y:2026,m:9,  label:"Octobre 2026"},
+  {y:2026,m:10, label:"Novembre 2026"},
+  {y:2026,m:11, label:"Décembre 2026"},
+  {y:2027,m:0,  label:"Janvier 2027"},
+  {y:2027,m:1,  label:"Février 2027"},
+  {y:2027,m:2,  label:"Mars 2027"},
+  {y:2027,m:3,  label:"Avril 2027"},
+  {y:2027,m:4,  label:"Mai 2027"},
+  {y:2027,m:5,  label:"Juin 2027"},
+  {y:2027,m:6,  label:"Juillet 2027"}
+];
+const JOURS = ["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
+
+// ── Vacances scolaires Zone C 2026-2027 ──
+// Toussaint   : 17 oct → 2 nov 2026
+// Noël        : 19 déc 2026 → 4 jan 2027
+// Hiver       : 13 fév → 28 fév 2027  (source : calendrier officiel Education Nationale)
+// Printemps   : 10 avr → 25 avr 2027
+// Ascension   : 5 mai → 9 mai 2027
+// Été         : à partir du 3 juil 2027
+const VACANCES = [
+  {debut: new Date(2026,9,17),  fin: new Date(2026,10,2),  nom: "Toussaint"},
+  {debut: new Date(2026,11,19), fin: new Date(2027,0,4),   nom: "Noël"},
+  {debut: new Date(2027,1,13),  fin: new Date(2027,1,28),  nom: "Hiver"},
+  {debut: new Date(2027,3,10),  fin: new Date(2027,3,25),  nom: "Printemps"},
+  {debut: new Date(2027,4,5),   fin: new Date(2027,4,9),   nom: "Ascension"},
+  {debut: new Date(2027,6,3),   fin: new Date(2027,7,31),  nom: "Été"}
+];
+
+// ── Jours fériés 2026-2027 ──
+const FERIES = {
+  "2026-11-01": "Toussaint",
+  "2026-11-11": "Armistice",
+  "2026-12-25": "Noël",
+  "2027-01-01": "Jour de l'an",
+  "2027-04-05": "Lundi de Pâques",
+  "2027-05-01": "Fête du Travail",
+  "2027-05-08": "Victoire 1945",
+  "2027-05-13": "Ascension",
+  "2027-05-24": "Lundi de Pentecôte",
+  "2027-07-14": "Fête Nationale"
+};
+
+const CALS = [
+  "c_37062d24985a3282adc394be694a25fdc20a15bce2aa63b72f468215293e0e07@group.calendar.google.com",
+  "c_ffa2832f1f5dd3fad89569437e36d70ace3517a4bcfe63625032a82c6870b54e@group.calendar.google.com"
+];
+
+let centre = 0, monthIdx = 0, editDate = null, editIdx = null;
+let data = {};
+
+function isVacances(date) {
+  for (var i = 0; i < VACANCES.length; i++) {
+    var v = VACANCES[i];
+    if (date >= v.debut && date <= v.fin) return v.nom;
+  }
+  return null;
+}
+
+function dateKey(y, m, d) {
+  return y + "-" + String(m+1).padStart(2,"0") + "-" + String(d).padStart(2,"0");
+}
+
+async function loadData() {
+  setSyncBar("loading", "Chargement des données…");
+  try {
+    const res = await window.storage.get("maison_ne_planning");
+    if (res && res.value) data = JSON.parse(res.value);
+    setSyncBar("saved", "Données à jour ✓");
+  } catch(e) {
+    try { data = JSON.parse(localStorage.getItem("mn_planning") || "{}"); } catch(_) { data = {}; }
+    setSyncBar("saved", "Mode local ✓");
+  }
+  renderCal();
+}
+
+async function saveData() {
+  setSyncBar("loading", "Sauvegarde…");
+  try {
+    await window.storage.set("maison_ne_planning", JSON.stringify(data));
+    setSyncBar("saved", "Sauvegardé ✓");
+  } catch(e) {
+    try { localStorage.setItem("mn_planning", JSON.stringify(data)); } catch(_) {}
+    setSyncBar("saved", "Sauvegardé localement ✓");
+  }
+}
+
+function setSyncBar(type, msg) {
+  var bar = document.getElementById("syncBar");
+  bar.className = "sync-bar" + (type === "saved" ? " saved" : "");
+  document.getElementById("syncMsg").textContent = msg;
+}
+
+function switchCentre(idx, el) {
+  centre = idx;
+  document.querySelectorAll(".centre-btn").forEach(function(b){ b.classList.remove("active"); });
+  el.classList.add("active");
+  document.getElementById("logoIcon").className = "logo-icon " + (idx === 0 ? "p12" : "p14");
+  renderCal();
+}
+
+function buildMonthBar() {
+  var bar = document.getElementById("monthBar");
+  bar.innerHTML = "";
+  MONTHS.forEach(function(mo, i) {
+    var b = document.createElement("div");
+    b.className = "month-btn" + (i === monthIdx ? " active" : "");
+    b.textContent = mo.label.split(" ")[0]; // juste le nom du mois
+    b.title = mo.label;
+    b.onclick = function() { monthIdx = i; buildMonthBar(); renderCal(); };
+    bar.appendChild(b);
+  });
+}
+
+function renderCal() {
+  var mo    = MONTHS[monthIdx];
+  var year  = mo.y, month = mo.m;
+  var today = new Date();
+  var view  = document.getElementById("monthView");
+
+  var prefix = "c" + centre + "-" + year + "-" + String(month+1).padStart(2,"0");
+  var total = 0, valides = 0;
+  Object.keys(data).forEach(function(k) {
+    if (k.indexOf(prefix) === 0) {
+      total   += data[k].length;
+      valides += data[k].filter(function(a){ return a.statut === "valide"; }).length;
+    }
+  });
+
+  // Vérifier si tout le mois est en vacances
+  var firstD = new Date(year, month, 1);
+  var vacMois = isVacances(firstD);
+
+  var gc = centre === 0 ? "p12-grid" : "p14-grid";
+  view.innerHTML =
+    '<div class="month-head">' +
+      '<div class="month-title">' + mo.label + '</div>' +
+      (vacMois ? '<span class="vac-label">🏖 Vacances ' + vacMois + '</span>' : '') +
+      '<div class="stats">' +
+        '<span class="chip">📋 ' + total + ' atelier' + (total>1?'s':'') + '</span>' +
+        '<span class="chip v">✅ ' + valides + ' validé' + (valides>1?'s':'') + '</span>' +
+      '</div>' +
+    '</div>' +
+    '<div class="cal-grid ' + gc + '" id="grid"></div>';
+
+  var grid = document.getElementById("grid");
+  JOURS.forEach(function(j) {
+    var h = document.createElement("div"); h.className = "day-hdr"; h.textContent = j; grid.appendChild(h);
+  });
+
+  var firstDay = new Date(year, month, 1);
+  var startDow = firstDay.getDay();
+  startDow = startDow === 0 ? 6 : startDow - 1;
+  for (var i = 0; i < startDow; i++) {
+    var e = document.createElement("div"); e.className = "day-cell empty"; grid.appendChild(e);
+  }
+
+  var daysInMonth = new Date(year, month+1, 0).getDate();
+  for (var d = 1; d <= daysInMonth; d++) {
+    var ds      = dateKey(year, month, d);
+    var key     = "c" + centre + "-" + ds;
+    var ats     = data[key] || [];
+    var date    = new Date(year, month, d);
+    var vacNom  = isVacances(date);
+    var ferieNom= FERIES[ds] || null;
+    var isToday = today.getFullYear()===year && today.getMonth()===month && today.getDate()===d;
+
+    var cell = document.createElement("div");
+    var cls = "day-cell";
+    if (isToday) cls += " today";
+    else if (vacNom) cls += " vacances";
+    else if (ferieNom) cls += " ferie";
+    cell.className = cls;
+
+    var num = document.createElement("div"); num.className = "dnum"; num.textContent = d;
+    cell.appendChild(num);
+
+    if (vacNom) {
+      var vt = document.createElement("span"); vt.className = "vac-tag"; vt.style.display = "block";
+      vt.textContent = "🏖 " + vacNom; cell.appendChild(vt);
+    } else if (ferieNom) {
+      var ft = document.createElement("span"); ft.className = "ferie-tag"; ft.style.display = "block";
+      ft.textContent = "🎉 " + ferieNom; cell.appendChild(ft);
+    }
+
+    ats.forEach(function(a, idx) {
+      var pill = document.createElement("span");
+      pill.className = "pill " + a.statut;
+      pill.textContent = a.heure + " " + a.atelier + " — " + a.prenom;
+      pill.title = a.atelier + " — " + a.prenom + " " + a.nom + " (" + a.heure + ")";
+      pill.onclick = (function(s,i){ return function(ev){ ev.stopPropagation(); openModal(s,i); }; })(ds, idx);
+      cell.appendChild(pill);
+    });
+
+    var ab = document.createElement("button");
+    ab.className = "add-btn"; ab.textContent = "+"; ab.title = "Ajouter un atelier";
+    ab.onclick = (function(s){ return function(ev){ ev.stopPropagation(); openModal(s,null); }; })(ds);
+    cell.appendChild(ab);
+
+    grid.appendChild(cell);
+  }
+}
+
+function openModal(ds, idx) {
+  editDate = ds; editIdx = idx;
+  var p = ds.split("-");
+  var mo = MONTHS.find(function(m){ return m.y===parseInt(p[0]) && m.m===parseInt(p[1])-1; });
+  var label = parseInt(p[2]) + " " + (mo ? mo.label : ds);
+  var key = "c" + centre + "-" + ds;
+  document.getElementById("mTitle").textContent = idx !== null ? "Modifier l'atelier — " + label : "Ajouter un atelier — " + label;
+  document.getElementById("btnDel").style.display = idx !== null ? "inline-block" : "none";
+  if (idx !== null && data[key] && data[key][idx]) {
+    var a = data[key][idx];
+    document.getElementById("fAtelier").value = a.atelier;
+    document.getElementById("fPrenom").value  = a.prenom;
+    document.getElementById("fNom").value     = a.nom;
+    document.getElementById("fEmail").value   = a.email;
+    document.getElementById("fHeure").value   = a.heure;
+    document.getElementById("fDuree").value   = a.duree;
+    document.getElementById("fStatut").value  = a.statut;
+  } else {
+    document.getElementById("fAtelier").value = "";
+    document.getElementById("fPrenom").value  = "";
+    document.getElementById("fNom").value     = "";
+    document.getElementById("fEmail").value   = "";
+    document.getElementById("fHeure").value   = "10:00";
+    document.getElementById("fDuree").value   = "90";
+    document.getElementById("fStatut").value  = "en-attente";
+  }
+  toggleRemind();
+  document.getElementById("overlay").classList.add("open");
+}
+
+function closeModal() {
+  document.getElementById("overlay").classList.remove("open");
+  editDate = null; editIdx = null;
+}
+
+function toggleRemind() {
+  document.getElementById("remindBox").style.display =
+    document.getElementById("fStatut").value === "valide" ? "block" : "none";
+}
+
+function saveAtelier() {
+  var atelier = document.getElementById("fAtelier").value;
+  var prenom  = document.getElementById("fPrenom").value;
+  if (!atelier || !prenom) { alert("Veuillez remplir l'atelier et le prénom."); return; }
+  var key = "c" + centre + "-" + editDate;
+  if (!data[key]) data[key] = [];
+  var isNew     = editIdx === null;
+  var oldStatut = (!isNew && data[key][editIdx]) ? data[key][editIdx].statut : null;
+  var wasExp    = (!isNew && data[key][editIdx]) ? (data[key][editIdx].agendaExporte || false) : false;
+  var obj = {
+    atelier:atelier, prenom:prenom,
+    nom   : document.getElementById("fNom").value,
+    email : document.getElementById("fEmail").value,
+    heure : document.getElementById("fHeure").value,
+    duree : document.getElementById("fDuree").value,
+    statut: document.getElementById("fStatut").value,
+    agendaExporte: wasExp
+  };
+  if (!isNew) { data[key][editIdx] = obj; } else { data[key].push(obj); editIdx = data[key].length - 1; }
+  saveData();
+  var vientValide = obj.statut === "valide" && (isNew || oldStatut !== "valide");
+  if (vientValide && !obj.agendaExporte) {
+    ouvrirAgenda(obj, editDate);
+    data[key][editIdx].agendaExporte = true;
+    saveData();
+  }
+  closeModal(); renderCal();
+}
+
+function deleteAtelier() {
+  if (!confirm("Supprimer cet atelier ?")) return;
+  var key = "c" + centre + "-" + editDate;
+  data[key].splice(editIdx, 1);
+  if (data[key].length === 0) delete data[key];
+  saveData(); closeModal(); renderCal();
+}
+
+function ouvrirAgenda(a, ds) {
+  var cName = centre === 0 ? "Centre P12" : "Centre P14";
+  var calId = CALS[centre];
+  var p  = ds.split("-").map(Number);
+  var hp = a.heure.split(":").map(Number);
+  var debut = new Date(p[0], p[1]-1, p[2], hp[0], hp[1], 0);
+  var fin   = new Date(debut.getTime() + parseInt(a.duree) * 60000);
+  function fmt(d) {
+    return d.getFullYear() + String(d.getMonth()+1).padStart(2,"0") + String(d.getDate()).padStart(2,"0")
+         + "T" + String(d.getHours()).padStart(2,"0") + String(d.getMinutes()).padStart(2,"00") + "00";
+  }
+  var url = "https://calendar.google.com/calendar/render?action=TEMPLATE"
+    + "&text="     + encodeURIComponent(a.atelier + " — " + cName)
+    + "&dates="    + fmt(debut) + "/" + fmt(fin)
+    + "&details="  + encodeURIComponent("Animé par : " + a.prenom + " " + a.nom + "\nDurée : " + a.duree + " min\nLieu : " + cName)
+    + "&location=" + encodeURIComponent(cName)
+    + "&add="      + encodeURIComponent(a.email)
+    + "&src="      + encodeURIComponent(calId);
+  alert(
+    "✅ Atelier validé !\n\n" +
+    "Google Agenda va s'ouvrir dans un nouvel onglet.\n\n" +
+    "━━━━━━━━━━━━━━━━━━━━━━\n" +
+    "⚠️  ÉTAPES IMPORTANTES :\n" +
+    "━━━━━━━━━━━━━━━━━━━━━━\n\n" +
+    "1️⃣  Cliquer sur \"Plus d'options\"\n\n" +
+    "2️⃣  Ajouter le rappel  🔔 7 jours avant\n\n" +
+    "3️⃣  Ajouter le rappel  🔔 1 jour avant\n\n" +
+    "4️⃣  Cliquer sur \"Enregistrer\"\n\n" +
+    "━━━━━━━━━━━━━━━━━━━━━━\n" +
+    "📧 Invitation envoyée à : " + a.email
+  );
+  window.open(url, "_blank");
+}
+
+document.getElementById("overlay").addEventListener("click", function(e){ if(e.target===this) closeModal(); });
+
+buildMonthBar();
+loadData();
+</script>
+</body>
+</html>
